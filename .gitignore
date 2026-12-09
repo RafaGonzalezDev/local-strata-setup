@@ -1,0 +1,13 @@
+# System and editor files that must not reach the remote repository.
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Artifact directories described by the docs but not part of this repository:
+# downloaded weights, Strata runtimes, release installers and server logs.
+models/
+runtimes/
+downloads/
+logs/
+*.log
