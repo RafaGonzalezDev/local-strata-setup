@@ -39,6 +39,37 @@ Hashes LFS de la API de Hugging Face en esas revisiones, verificados el 2026-12-
   `strata-vision` lo lee en la CPU. ISTA-DASLab publica su propio proyector BF16
   (`mmproj-Qwen4-35B-A3B-BF16.gguf`); si ambos contienen los mismos tensores no se ha comprobado.
 
+## Pesos: descarga y verificación
+
+Descarga los tres ficheros a `D:\LLM\models\qwen4-35b-a3b-gsq-rco\`, todos en la raíz de esa carpeta: la tabla
+n-gram está en `ngram/` en el repositorio, pero se guarda junto al modelo (curl reanuda y sigue la redirección de
+la CDN):
+
+```powershell
+$llm = 'D:\LLM'   # deployment root: change this line if installing on another drive
+$dir = "$llm\models\qwen4-35b-a3b-gsq-rco"
+New-Item -ItemType Directory -Path $dir -Force | Out-Null
+$ista = 'https://huggingface.co/ISTA-DASLab/Qwen4-35B-A3B-GSQ-RCO-GGUF/resolve/44ffdcf79f095f919c39039aec829d7591813fe9'
+$unsloth = 'https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/resolve/85a51187d937d87d799be9a10fa30732ee31432c'
+curl.exe --location --fail --retry 3 --continue-at - `
+  --output "$dir\Qwen4-35B-A3B-GSQ-RCO-IQ3_XXS-00001-of-00002.gguf" `
+  "$ista/Qwen4-35B-A3B-GSQ-RCO-IQ3_XXS-00001-of-00002.gguf"
+curl.exe --location --fail --retry 3 --continue-at - `
+  --output "$dir\Qwen4-35B-A3B-ngram-Q8_0.gguf" `
+  "$ista/ngram/Qwen4-35B-A3B-ngram-Q8_0.gguf"
+curl.exe --location --fail --retry 3 --continue-at - `
+  --output "$dir\mmproj-BF16.gguf" `
+  "$unsloth/mmproj-BF16.gguf"
+```
+
+Comprueba tamaño y SHA-256 de cada fichero antes de instalar (tabla de Publicación):
+
+```powershell
+Get-ChildItem $dir -Filter *.gguf | ForEach-Object {
+  '{0}  {1}  {2}' -f $_.Name, $_.Length, (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+}
+```
+
 ## Preparación con Strata
 
 Con el runtime 0.2.29 instalado ([README.md](../README.md#instalación-del-runtime-strata-0229-compartido)):
@@ -150,11 +181,17 @@ Los ocho usan el runtime 0.2.29 con el borrador DFlash2.
   salida de los clientes son el tope real: 32.768 (131K), 65.536 (262K), 131.072 (512K) y 262.144 (1M) — una
   propuesta (aproximadamente un cuarto del contexto), no valores de la tarjeta.
 - **Generador**: [make-qwen4-profiles.py](../profiles/qwen4-35b-a3b-gsq-rco-strata/make-qwen4-profiles.py) escribe
-  los ocho lanzadores (`<modalidad>-<contexto>.cmd`) y sus JSON a partir del
-  `strata-qwen4-35b-a3b-gsq-rco-iq3_xxs.json` del instalador: cambia el contexto, la visión, `log` y `aliases`,
-  añade `--ple-io direct`, `--vram-reserve-mib 1024` y `"parallel": 1`, y pone `"drafting": "dflash2"`. Su tabla
-  `RUNTIMES` admite una segunda entrada (con sufijo en fichero y log) para escribir perfiles de un runtime de
-  respaldo.
+  los ocho lanzadores (`<modalidad>-<contexto>.cmd`) y sus JSON en
+  `<raíz>\strata\scripts\models\qwen4-35b-a3b-gsq-rco-strata\`.
+  - **No lee el JSON del instalador**: lleva escritos los valores que `strata install` dejó en
+    `strata-qwen4-35b-a3b-gsq-rco-iq3_xxs.json` para esta tarjeta, con el contexto, la visión, `log` y `aliases` de
+    cada perfil, más `--ple-io direct`, `--vram-reserve-mib 1024`, `"parallel": 1` y `"drafting": "dflash2"`. Si el
+    JSON del instalador del equipo destino difiere en otros argumentos, corrige el script antes de usarlo.
+  - La raíz y las versiones también están escritas en él: `ROOT = Path(r"D:\LLM")` y la tabla `RUNTIMES`
+    (Terminal y motor 0.1.77). Con otra raíz, cambia `ROOT`. La tabla admite una segunda entrada (con sufijo en
+    fichero y log) para escribir perfiles de un runtime de respaldo.
+  - Solo usa la biblioteca estándar; se ejecuta en Windows con cualquier Python 3, por ejemplo el del Terminal:
+    `& "$llm\runtimes\strata\0.2.29\appdata\Local\Strata\terminal\0.1.77\python\python.exe" make-qwen4-profiles.py`.
 - **Ficheros de referencia**: [profiles/qwen4-35b-a3b-gsq-rco-strata/](../profiles/qwen4-35b-a3b-gsq-rco-strata/)
   (8 lanzadores + 8 JSON + el generador). Copia los 16 ficheros de perfil a
   `<raíz>\strata\scripts\models\qwen4-35b-a3b-gsq-rco-strata\` con el mismo nombre (raíz y perfiles habilitados:
@@ -163,7 +200,8 @@ Los ocho usan el runtime 0.2.29 con el borrador DFlash2.
 ## Validación
 
 1. Integridad de los tres artefactos (tamaño y SHA-256 de la tabla de Publicación).
-2. `strata install` con salida 0 y sin aviso sobre el archivo del modelo; los ficheros de la carpeta no cambian.
+2. `strata install` con salida 0 y sin aviso sobre el archivo del modelo; los tres ficheros descargados no
+   cambian. En `appdata\Local\Strata\terminal\` siguen solo `0.1.77` y `current`.
 3. `strata drafting fetch` comprueba el borrador contra sus pins; el SHA-256 del pack es el del Control
    (`5998c272...`).
 4. Plan sin cargar el modelo, en los ocho perfiles:
@@ -194,8 +232,9 @@ $llm = 'D:\LLM'
 - De los ocho perfiles, solo el de texto a 1M se ha ejecutado con DFlash2 (en la comparación anterior); el resto,
   y DFlash2 con imágenes, no se han arrancado. Imágenes y tool calling no comprobados por el agente; la calidad
   frente a los builds en Q4 no se ha medido.
-- Memoria registrada (log de una sesión de una hora, visión a 1M): 6.924 de los 10.240 expertos en la tarjeta
-  (7,62 GiB) y los otros 3.316 en 11,3 GiB de RAM; 1.112 MiB de VRAM libres con todo cargado.
+- Memoria registrada con el borrador MTP y el motor 0.1.76 (log de una sesión de una hora, visión a 1M): 6.924 de
+  los 10.240 expertos en la tarjeta (7,62 GiB) y los otros 3.316 en 11,3 GiB de RAM; 1.112 MiB de VRAM libres con
+  todo cargado. Con DFlash2 y el motor 0.1.77 (texto a 1M): 7.121 expertos en la tarjeta y 1.432 MiB libres.
 - El plan de un perfil es el mismo con y sin las claves `qwen4_mtp`.
 - Las rutas de los JSON son absolutas; los ficheros de referencia usan `D:\LLM`. Si instalas en otra unidad,
   reescribe el prefijo según [Otra unidad de instalación](../README.md#otra-unidad-de-instalación) y vuelve a

@@ -216,6 +216,9 @@ Get-ChildItem "$root\strata\scripts\models" -Recurse -Filter *.json | ForEach-Ob
 }
 ```
 
+Si regeneras los perfiles de Qwen4 con `make-qwen4-profiles.py` en vez de copiarlos, cambia antes su línea
+`ROOT = Path(r"D:\LLM")`: el script escribe los JSON ya con esa raíz, y en la carpeta de esa raíz.
+
 ## Setup por modelo
 
 Orden completo, con comandos y comprobaciones, en el documento de cada modelo:
@@ -238,7 +241,8 @@ Orden completo, con comandos y comprobaciones, en el documento de cada modelo:
   escribió `strata install` de 0.2.23, con las rutas del runtime cambiadas a 0.2.29 (Terminal 0.1.77): contrasta
   cada uno con el JSON que escriba `strata install` en el equipo destino y parte de ese si difiere.
 - `profiles/qwen4-35b-a3b-gsq-rco-strata/`: 8 lanzadores + 8 JSON (texto y visión en 131K/262K/512K/1M) + el
-  generador `make-qwen4-profiles.py` (regenera los perfiles desde el JSON del instalador, con los mismos nombres).
+  generador `make-qwen4-profiles.py`, que vuelve a escribir los mismos 16 ficheros. No lee el JSON del instalador:
+  lleva sus valores escritos, y también la raíz (`ROOT`) y las versiones del runtime.
 
 Copia cada par a `<raíz>\strata\scripts\models\<model-id>\` con el mismo nombre — solo los habilitados en
 [config/setup.json](config/setup.json). Los comentarios de los ficheros se han limpiado para no referirse a otros

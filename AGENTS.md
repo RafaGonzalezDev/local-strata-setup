@@ -72,7 +72,8 @@ usan `$llm` con la raíz de `config/setup.json`, y se copian solo los perfiles h
 3. **Qwen4-35B-A3B**: sigue [docs/qwen4-35b-a3b.md](docs/qwen4-35b-a3b.md): descarga y verifica los 3 ficheros,
    `strata install --family qwen4-35b-a3b --model GSQ-RCO-IQ3_XXS ... --prepared-beside-files`, borrador DFlash2
    con `strata drafting fetch --mode dflash2`, copia los 8 perfiles desde
-   [profiles/](profiles/qwen4-35b-a3b-gsq-rco-strata/) o regenera con `make-qwen4-profiles.py`.
+   [profiles/](profiles/qwen4-35b-a3b-gsq-rco-strata/) o regenera con `make-qwen4-profiles.py` (no lee el JSON
+   del instalador: lleva la raíz en `ROOT` y las versiones en `RUNTIMES`; cámbialas ahí si difieren).
 4. **Validación** (en este orden):
    - Integridad: tamaño y SHA-256 de cada artefacto descargado contra la tabla del README.
    - `strata install` y `strata drafting fetch` con salida 0; los ficheros preparados existen.
