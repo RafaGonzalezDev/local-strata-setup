@@ -40,11 +40,12 @@ resultados al usuario**, esperando su visto bueno para los pasos que consumen re
    - Red: acceso a `github.com` y `huggingface.co` (las descargas necesitan red fuera de cualquier sandbox).
 3. **Configuración y estado previo**: lee [config/setup.json](config/setup.json) (fuente de verdad de la raíz,
    puerto, host, modelos, perfiles habilitados y borrador MTP) y confirma sus valores con el usuario antes de
-   usarlos. La raíz documentada es `D:\LLM`; si el config indica otra, tras copiar los perfiles reescribe el
-   prefijo a mano según «Otra unidad de instalación» del README. Si existen artefactos del modelo, comprueba
-   tamaño y SHA-256 antes de continuar: un fichero existente con un hash distinto es un error; **no lo
-   sobrescribas ni lo borres**, informa y pregunta. Si ya existe un runtime de Strata, informa de su versión y
-   estado; esta réplica usa 0.2.29 con Terminal 0.1.77.
+   usarlos. Ningún script lo lee: un valor distinto del de los ficheros de referencia se lleva a mano a cada
+   sitio donde está repetido (tabla de «Configuración» del README). La raíz documentada es `D:\LLM`; si el config
+   indica otra, tras copiar los perfiles reescribe el prefijo a mano según «Otra unidad de instalación» del
+   README. Si existen artefactos del modelo, comprueba tamaño y SHA-256 antes de continuar: un fichero existente
+   con un hash distinto es un error; **no lo sobrescribas ni lo borres**, informa y pregunta. Si ya existe un
+   runtime de Strata, informa de su versión y estado; esta réplica usa 0.2.29 con Terminal 0.1.77.
 4. **Pregunta al usuario antes de**: descargar los ~114 GB de pesos, ejecutar `strata install` o
    `strata drafting fetch`, arrancar cualquier servidor, o cambiar cualquier valor de este repositorio.
 

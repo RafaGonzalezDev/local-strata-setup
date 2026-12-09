@@ -29,6 +29,17 @@ fichero primero, confirma sus valores con el usuario y usa su `root` en todos lo
 perfiles. Las plantillas de [profiles/](profiles/) llevan `D:\LLM` como placeholder; al copiarlas a otra raíz se
 reescribe el prefijo a mano (ver [Otra unidad de instalación](#otra-unidad-de-instalación)).
 
+**Ningún script lee ese fichero**: registra lo que se quiere desplegar, y sus valores por defecto coinciden con
+los ficheros de referencia. Un valor distinto hay que llevarlo a mano a cada sitio donde está repetido:
+
+| Clave | Dónde está repetido |
+| --- | --- |
+| `root` | `$llm` de los comandos, las rutas de los JSON de perfil y `ROOT` de `make-qwen4-profiles.py` |
+| `host`, `port` | `NETWORK_ARGS` de cada lanzador `.cmd`, `host` y `port` de cada JSON y `--host`/`--port` de los comandos `strata install` y `strata serve --plan` |
+| `strataVersion` | la carpeta `runtimes\strata\0.2.29` en lanzadores, JSON, wrapper y comandos |
+| `models` | los perfiles que se copian a `<raíz>\strata\scripts\models\` |
+| `keepMtpDrafter` | no hay nada que cambiar: `true` es no borrar `mtp-rt-blk40` |
+
 ## Hardware del equipo destino
 
 | Componente | Requisito |
