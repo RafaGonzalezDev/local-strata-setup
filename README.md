@@ -43,23 +43,27 @@ de HF son los LFS de la API en la revisión fijada.
 
 | Asset | Enlace |
 | --- | --- |
-| Release v0.2.29 (instaladores y componentes) | <https://github.com/Niko1221/Strata/releases/tag/v0.2.29> |
-| `install.ps1`, `install-manifest.txt`, `SHA256SUMS.txt`, `latest.json` | assets del release v0.2.29 |
-| Terminal (Control) 0.1.77 para Windows | `strata-control-0.1.77-windows-x86_64.zip` del release v0.2.29 |
-| Motor Qwen4 `strata-q4-lite` 0.1.77 CUDA 13 | `strata-q4-lite-0.1.77-windows-x86_64-cuda-cuda13.tar.gz` del release v0.2.29 |
-| Feed de componentes | `strata-feed.json` del release v0.2.29 (fija `strata-engine` 0.1.73 y `strata-q4-lite` 0.1.77 para windows-cuda13, y los paquetes de borrador) |
+| Release v0.2.29 (Terminal y componentes) | <https://github.com/Niko1221/Strata/releases/tag/v0.2.29> |
+| Terminal (Control) 0.1.77 para Windows | `strata-control-0.1.77-windows-x86_64.zip` del release v0.2.29 (63.651.130 bytes); se descarga a mano |
+| `SHA256SUMS.txt` | asset del release v0.2.29; se descarga a mano |
+| Motor Qwen4 `strata-q4-lite` 0.1.77 CUDA 13 | `strata-q4-lite-0.1.77-windows-x86_64-cuda-cuda13.tar.gz` del release v0.2.29 (694.765.674 bytes); lo trae `strata install` |
+| Feed de componentes | `strata-feed.json` del release v0.2.29 (secuencia 154; fija `strata-engine` 0.1.73 y `strata-q4-lite` 0.1.77 para windows-cuda13, y los paquetes de borrador). Ofrece además el Control 0.1.78, que esta réplica no instala |
 | Motor Qwen (Flash Next) `strata-engine` 0.1.73 CUDA 13 | `strata-engine-0.1.73-windows-x86_64-cuda-cuda13.tar.gz` del [release v0.2.25](https://github.com/Niko1221/Strata/releases/tag/v0.2.25) (513.439.435 bytes, SHA-256 `565f9ef08481ea807edc19f9ea6f9b30356758089c0eb2bf6265e84c3379b186`), referenciado por el feed de 0.2.29 |
 
-Digestions de los instaladores (de `SHA256SUMS.txt` del release v0.2.29):
+Digests de los ficheros del release v0.2.29 (los de la API de GitHub; los tres últimos figuran también en
+`SHA256SUMS.txt`):
 
 | Fichero | SHA-256 |
 | --- | --- |
-| `install.ps1` | `231b6323ecd99b42ac645056a9c5d162b2e1610ad6d4a8956b24de996c86dde9` |
-| `install-manifest.txt` | `d8f57e0e7cd0ec5cd9c6bd2f2154992f053dabf4209e3f86031e1cba4a2c8db0` |
-| `latest.json` | `7ed90afe0ddea4013491186d3031dee16d48779112f561a2e935423666ad0182` |
-| `strata-feed.json` | `91623d89f1a76334c09b271fbbf08fbd1eaedfaf8f8762563e08db390e991cd3` |
+| `SHA256SUMS.txt` | `9a879640162500eecb50898a824e062ee6e7b43aca8be7d0f0b3f0e36994d748` |
 | `strata-control-0.1.77-windows-x86_64.zip` | `3326137c8e8a575a9fba5e82ba214d36337b2c662e208d807297f619120aab12` |
+| `strata-feed.json` | `91623d89f1a76334c09b271fbbf08fbd1eaedfaf8f8762563e08db390e991cd3` |
 | `strata-q4-lite-0.1.77-windows-x86_64-cuda-cuda13.tar.gz` | `01fadbf3d2e33d00c9a1be936c80a99563525a59e82b1d6fd6141341fc52b808` |
+
+El `install.ps1` del release **no se usa**: instala la versión del Terminal que diga `install-manifest.txt`, y
+desde la actualización del release del 2026-12-08 ese manifiesto apunta en Windows al Control 0.1.78. Esta réplica
+fija el Terminal 0.1.77 y lo instala desde su archivo (ver
+[Instalación del runtime](#instalación-del-runtime-strata-0229-compartido)).
 
 ### Pesos en Hugging Face
 
@@ -107,41 +111,51 @@ D:\LLM\
 │           ├── packs\qwen4-35b-a3b-gsq-rco-iq3_xxs\
 │           └── dflash2\
 ├── runtimes\strata\0.2.29\                # runtime compartido (Terminal, componentes, strata.cmd)
-├── downloads\strata-0.2.29\               # instaladores del release
+├── downloads\strata-0.2.29\               # archivo del Terminal 0.1.77 y SHA256SUMS.txt
 ├── strata\scripts\models\<model-id>\      # lanzadores .cmd + JSON por perfil
 └── logs\strata\                           # logs de los servidores
 ```
 
 ## Instalación del runtime Strata 0.2.29 (compartido)
 
-1. Descarga los ficheros del instalador del release v0.2.29 (`install.ps1`, `install-manifest.txt`,
-   `SHA256SUMS.txt` y `latest.json`) a `$llm\downloads\strata-0.2.29\` y comprueba sus SHA-256 contra
-   `SHA256SUMS.txt` (digestions de la tabla anterior). `$llm` es la raíz del despliegue: usa el `root` de
-   [config/setup.json](config/setup.json) (ver [Otra unidad de instalación](#otra-unidad-de-instalación)):
+El Terminal 0.1.77 se instala **desde su archivo, sin `install.ps1`** (el instalador del release instalaría hoy el
+Control 0.1.78; ver la nota de la tabla de assets). Los lanzadores, los JSON y el wrapper de este repositorio fijan
+`terminal\0.1.77`. Nada de esto toca el `PATH` ni el `%LOCALAPPDATA%` del usuario.
+
+1. Descarga el archivo del Terminal y `SHA256SUMS.txt` a `$llm\downloads\strata-0.2.29\` y comprueba el SHA-256
+   del archivo contra `SHA256SUMS.txt` y contra la tabla de digests. `$llm` es la raíz del despliegue: usa el
+   `root` de [config/setup.json](config/setup.json) (ver [Otra unidad de instalación](#otra-unidad-de-instalación)):
 
 ```powershell
 $llm = 'D:\LLM'   # deployment root: config/setup.json "root"
 $dir = "$llm\downloads\strata-0.2.29"
-New-Item -ItemType Directory -Path $dir -Force | Out-Null
+$zip = 'strata-control-0.1.77-windows-x86_64.zip'
 $base = 'https://github.com/Niko1221/Strata/releases/download/v0.2.29'
-foreach ($f in 'install.ps1', 'install-manifest.txt', 'SHA256SUMS.txt', 'latest.json') {
+New-Item -ItemType Directory -Path $dir -Force | Out-Null
+foreach ($f in $zip, 'SHA256SUMS.txt') {
   curl.exe --location --fail --retry 3 --output "$dir\$f" "$base/$f"
 }
+$hash = (Get-FileHash "$dir\$zip" -Algorithm SHA256).Hash.ToLowerInvariant()
+$hash                                                                          # expected: 3326137c...0aab12
+[bool](Select-String -Path "$dir\SHA256SUMS.txt" -SimpleMatch "$hash  $zip")   # expected: True
 ```
 
-2. Crea el runtime y ejecuta el instalador (pásale rutas absolutas: resuelve las relativas desde su propia
-   carpeta; el instalador instala el Terminal 0.1.77 y no toca el `PATH` ni el `%LOCALAPPDATA%` del usuario):
+2. Crea el runtime y descomprime el archivo en `terminal\0.1.77` (el archivo lleva `bin\`, `python\`, `serve\`,
+   `data\` y `tools\` en su raíz). Se usa el `tar.exe` de Windows, como hace el instalador: `Expand-Archive` de
+   Windows PowerShell 5.1 falla con rutas largas. La raíz no debe llevar letras acentuadas:
 
 ```powershell
 $runtime = "$llm\runtimes\strata\0.2.29"
-New-Item -ItemType Directory "$runtime\appdata\Local", "$runtime\appdata\Roaming", "$runtime\home" -Force
-$env:LOCALAPPDATA = "$runtime\appdata\Local"; $env:APPDATA = "$runtime\appdata\Roaming"
-$env:STRATA_DATA_DIR = "$runtime\appdata\Local\Strata"; $env:STRATA_SETTINGS_FILE = "$runtime\appdata\Roaming\Strata\settings.json"
-$env:STRATA_HOME = "$runtime\home"; $env:STRATA_NO_PATH = '1'
-$env:STRATA_FEED = 'https://github.com/Niko1221/Strata/releases/download/v0.2.29'
-& "$dir\install.ps1"
-# El instalador escribe configuraciones de ejecución en appdata\Local\Strata\install, que no crea.
-New-Item -ItemType Directory "$runtime\appdata\Local\Strata\install" -Force
+$strata = "$runtime\appdata\Local\Strata"
+$terminal = "$strata\terminal\0.1.77"
+# strata install writes its run configs into appdata\Local\Strata\install, which it does not create.
+New-Item -ItemType Directory $terminal, "$strata\install", "$runtime\appdata\Roaming", "$runtime\home" -Force | Out-Null
+& "$env:SystemRoot\System32\tar.exe" -xf "$dir\$zip" -C $terminal
+if ($LASTEXITCODE -ne 0) { throw 'tar.exe could not unpack the Terminal archive' }
+Get-Content "$terminal\VERSION"        # expected: 0.1.77
+Test-Path "$terminal\bin\strata.cmd"   # expected: True
+# The junction install.ps1 creates; the wrapper and the launchers of this repository do not use it.
+cmd /c mklink /J "$strata\terminal\current" "$terminal"
 ```
 
 3. Crea `$llm\runtimes\strata\0.2.29\strata.cmd`, el wrapper que mantiene todo el estado de Strata dentro de
@@ -162,9 +176,23 @@ call "%STRATA_ROOT%\appdata\Local\Strata\terminal\0.1.77\bin\strata.cmd" %*
 exit /b %ERRORLEVEL%
 ```
 
-4. **No ejecutes `strata update` a ciegas**: el feed de 0.2.29 ofrece ya el Control 0.1.78, y sus componentes son
-   `strata-engine` 0.1.73 (Flash Next) y `strata-q4-lite` 0.1.77 (Qwen4) para windows-cuda13. Instala los
-   componentes con la preparación de cada modelo (abajo) y registra las versiones que queden.
+4. Comprueba la firma del feed con la orden que ejecuta `install.ps1` antes de instalar. Solo comprueba, no
+   instala nada:
+
+```powershell
+& "$runtime\strata.cmd" update --check --no-engine --feed $base
+```
+
+   Avisará de que el feed ofrece el Control 0.1.78: no es un error y no hay que instalarlo. Una firma no válida sí
+   lo es: para y reporta. Esta orden no se ha ejecutado con el Control 0.1.77 contra el feed actual; si termina con
+   un código distinto de 0, lee el motivo antes de seguir.
+
+5. **No ejecutes `strata update` sin `--no-control`**: actualizaría el Control a 0.1.78 y cambiaría la carpeta
+   `terminal\` que fijan el wrapper, los lanzadores y los JSON. Los componentes del feed para windows-cuda13 son
+   `strata-engine` 0.1.73 (Flash Next) y `strata-q4-lite` 0.1.77 (Qwen4); se instalan con la preparación de cada
+   modelo (abajo). Después de cada paso comprueba que en `appdata\Local\Strata\terminal\` solo están `0.1.77` y
+   `current`, y registra las versiones de componentes que queden. Si una orden de Strata propone actualizar el
+   Control, recházala.
 
 ## Otra unidad de instalación
 
@@ -237,6 +265,6 @@ Sustituye `D:\LLM` por tu raíz de despliegue si instalaste en otra unidad (ver
 ## Verificación de los enlaces
 
 Los enlaces de la tabla de assets se verificaron el 2026-12-09 con la API de Hugging Face (revisión, tamaño y
-SHA-256 LFS) y con la API de GitHub (releases y digestions). Antes de descargar en un equipo nuevo, repite la
+SHA-256 LFS) y con la API de GitHub (releases y digests). Antes de descargar en un equipo nuevo, repite la
 comprobación: los releases y revisiones pueden cambiar. El procedimiento para un agente está en
 [AGENTS.md](AGENTS.md).

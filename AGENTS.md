@@ -19,9 +19,10 @@ resultados al usuario**, esperando su visto bueno para los pasos que consumen re
 
 1. **Verificación de assets** (búsqueda en internet):
    - Localiza el repositorio [Niko1221/Strata](https://github.com/Niko1221/Strata) y confirma que el release
-     v0.2.29 sigue disponible (`install.ps1`, `install-manifest.txt`, `SHA256SUMS.txt`, `latest.json`) y que el
-     feed `strata-feed.json` sigue fijando `strata-q4-lite` 0.1.77 y `strata-engine` 0.1.73 para
-     `windows-x86_64-cuda-cuda13`.
+     v0.2.29 sigue ofreciendo `strata-control-0.1.77-windows-x86_64.zip` y `SHA256SUMS.txt` con los digests del
+     README, y que el feed `strata-feed.json` sigue fijando `strata-q4-lite` 0.1.77 y `strata-engine` 0.1.73 para
+     `windows-x86_64-cuda-cuda13`. Indica qué versión del Control ofrece el feed (0.1.78 el 2026-12-09): esta
+     réplica no la instala.
    - Contrasta cada repo de Hugging Face de la tabla de assets con su API
      (`https://huggingface.co/api/models/<repo>/revision/<revisión>?blobs=true`): commit de la revisión, ruta del
      fichero, tamaño y SHA-256 LFS contra los de la tabla del README.
@@ -53,12 +54,13 @@ Orden: configuración estática; runtime; modelo; validación. No saltes la veri
 usan `$llm` con la raíz de `config/setup.json`, y se copian solo los perfiles habilitados en ese fichero.
 
 1. **Runtime Strata 0.2.29** (compartido por los dos modelos): sección
-   [Instalación del runtime](README.md#instalación-del-runtime-strata-0229-compartido) del README. Descarga los
-   instaladores a `D:\LLM\downloads\strata-0.2.29\`, verifica sus SHA-256 contra `SHA256SUMS.txt`, crea las
-   carpetas y variables, ejecuta `install.ps1` con rutas absolutas, crea
-   `appdata\Local\Strata\install` y escribe el wrapper `strata.cmd` (Terminal 0.1.77). **No ejecutes
-   `strata update` a ciegas**: el feed ofrece un Control más nuevo (0.1.78); registra las versiones de componentes
-   que queden instaladas.
+   [Instalación del runtime](README.md#instalación-del-runtime-strata-0229-compartido) del README. Descarga el
+   archivo del Terminal 0.1.77 y `SHA256SUMS.txt` a `D:\LLM\downloads\strata-0.2.29\`, verifica el SHA-256 del
+   archivo, descomprímelo en `appdata\Local\Strata\terminal\0.1.77`, crea `appdata\Local\Strata\install`, escribe
+   el wrapper `strata.cmd` y comprueba la firma del feed con `update --check --no-engine`. **No uses `install.ps1`
+   ni ejecutes `strata update` sin `--no-control`**: instalarían el Control 0.1.78 que ofrece el feed, y el
+   wrapper, los lanzadores y los JSON fijan `terminal\0.1.77`. Registra las versiones de componentes que queden
+   instaladas.
 2. **Qwen3.8 Flash Next**: sigue [docs/qwen3.8-flash-next.md](docs/qwen3.8-flash-next.md): descarga y verifica los
    2 shards, `strata install --family qwen --model IQ3_XXS ... --drafter dflash2`, borrador DFlash2 (feed; fallback
    manual con el pack del release v0.2.16), copia los 2 perfiles de texto (`text-131k`, `text-262k`) desde
