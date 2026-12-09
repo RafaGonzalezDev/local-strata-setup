@@ -282,6 +282,7 @@ Sustituye `D:\LLM` por tu raíz de despliegue si instalaste en otra unidad (ver
 - Los perfiles escuchan en `0.0.0.0:8080` **sin autenticación**: usa solo una red privada de confianza; no abras
   el firewall ni expongas el equipo a Internet; no cambies reglas del firewall.
 - Modelos y borradores: Apache 2.0 (ISTA-DASLab, Unsloth, RadixArk e incoai, según sus tarjetas).
+- Este repositorio (documentación, lanzadores y configuraciones): MIT, ver [LICENSE](LICENSE).
 
 ## Verificación de los enlaces
 
