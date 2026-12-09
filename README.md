@@ -8,6 +8,11 @@ modelos servidos por [Strata](https://github.com/Niko1221/Strata), **ambos sobre
 | `qwen3.8-flash-next-gsq-rco` | Qwen3.8 Flash Next (MoE 512 expertos/capa en 48 capas, 10 activos/token; nativo 262.144; solo texto) | GSQ-RCO `IQ3_XXS` de ISTA-DASLab | `strata-engine` | texto 131K, 262K | DFlash2 |
 | `qwen4-35b-a3b-gsq-rco-strata` | Qwen4-35B-A3B (MoE 10.240 expertos; nativo 1.048.576; texto y visión) | GSQ-RCO `IQ3_XXS` de ISTA-DASLab + tabla n-gram Q8_0 + proyector BF16 de Unsloth | `strata-q4-lite` 0.1.77 | texto y visión 131K, 262K, 512K, 1M | DFlash2 |
 
+**Qué está verificado**: los ocho perfiles de Qwen4 se validaron con este runtime (`serve --plan` en todos y un
+arranque real del de texto a 1M). Los de Flash Next se usaron con Strata 0.2.23 (Terminal y motor 0.1.70); aquí
+apuntan a 0.2.29 (motor `strata-engine` 0.1.73) **sin haberse planificado, arrancado ni medido con él**. Ver
+[Estado de verificación](docs/qwen3.8-flash-next.md#estado-de-verificación) antes de darlos por buenos.
+
 Procedimiento por modelo: [Qwen3.8 Flash Next](docs/qwen3.8-flash-next.md) y
 [Qwen4-35B-A3B](docs/qwen4-35b-a3b.md). Instrucciones para un agente de IA: [AGENTS.md](AGENTS.md).
 
@@ -215,9 +220,10 @@ Get-ChildItem "$root\strata\scripts\models" -Recurse -Filter *.json | ForEach-Ob
 
 Orden completo, con comandos y comprobaciones, en el documento de cada modelo:
 
-- **Qwen3.8 Flash Next**: [docs/qwen3.8-flash-next.md](docs/qwen3.8-flash-next.md). Descarga los 2 shards,
-  `strata install --family qwen --model IQ3_XXS ... --drafter dflash2`, borrador DFlash2 desde el feed, 2 perfiles
-  de texto (131K y 262K).
+- **Qwen3.8 Flash Next**: [docs/qwen3.8-flash-next.md](docs/qwen3.8-flash-next.md). Descarga los 2 shards, motor
+  `strata-engine` con `strata update --yes --no-control`, `strata install --family qwen --model IQ3_XXS ...
+  --drafter dflash2`, borrador DFlash2 desde el feed, 2 perfiles de texto (131K y 262K). Sin verificar sobre
+  0.2.29.
 - **Qwen4-35B-A3B**: [docs/qwen4-35b-a3b.md](docs/qwen4-35b-a3b.md). Descarga los 3 ficheros, `strata install
   --family qwen4-35b-a3b --model GSQ-RCO-IQ3_XXS ... --prepared-beside-files`, borrador DFlash2 con
   `strata drafting fetch`, 8 perfiles texto/visión (131K/262K/512K/1M).
@@ -228,9 +234,9 @@ Orden completo, con comandos y comprobaciones, en el documento de cada modelo:
 `<modalidad>-<contexto>`: el lanzador y su JSON comparten base (`text-131k.cmd` + `text-131k.json`,
 `vision-1m.cmd` + `vision-1m.json`):
 
-- `profiles/qwen3.8-flash-next-gsq-rco/`: 2 lanzadores + 2 JSON (texto 131K y 262K), adaptados al runtime 0.2.29
-  (Terminal 0.1.77). La ruta `--expert-profile` de referencia apunta a `terminal\0.1.77\data\expert-profile.bin`:
-  contrástala con el JSON que escriba el instalador en el equipo destino.
+- `profiles/qwen3.8-flash-next-gsq-rco/`: 2 lanzadores + 2 JSON (texto 131K y 262K). Los JSON son los que
+  escribió `strata install` de 0.2.23, con las rutas del runtime cambiadas a 0.2.29 (Terminal 0.1.77): contrasta
+  cada uno con el JSON que escriba `strata install` en el equipo destino y parte de ese si difiere.
 - `profiles/qwen4-35b-a3b-gsq-rco-strata/`: 8 lanzadores + 8 JSON (texto y visión en 131K/262K/512K/1M) + el
   generador `make-qwen4-profiles.py` (regenera los perfiles desde el JSON del instalador, con los mismos nombres).
 

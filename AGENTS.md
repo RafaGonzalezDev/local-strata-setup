@@ -62,10 +62,13 @@ usan `$llm` con la raíz de `config/setup.json`, y se copian solo los perfiles h
    wrapper, los lanzadores y los JSON fijan `terminal\0.1.77`. Registra las versiones de componentes que queden
    instaladas.
 2. **Qwen3.8 Flash Next**: sigue [docs/qwen3.8-flash-next.md](docs/qwen3.8-flash-next.md): descarga y verifica los
-   2 shards, `strata install --family qwen --model IQ3_XXS ... --drafter dflash2`, borrador DFlash2 (feed; fallback
-   manual con el pack del release v0.2.16), copia los 2 perfiles de texto (`text-131k`, `text-262k`) desde
-   [profiles/](profiles/qwen3.8-flash-next-gsq-rco/) y deriva sus JSON del JSON que escriba el instalador
-   (`strata-iq3_xxs.json`).
+   2 shards, motor con `strata update --yes --no-control`, `strata install --family qwen --model IQ3_XXS ...
+   --drafter dflash2`, borrador DFlash2 (feed; fallback manual con el pack del release v0.2.16), copia los 2
+   perfiles de texto (`text-131k`, `text-262k`) desde [profiles/](profiles/qwen3.8-flash-next-gsq-rco/) y deriva
+   sus JSON del JSON que escriba el instalador (`strata-iq3_xxs.json`). **Este modelo no está verificado sobre
+   0.2.29** (ver «Estado de verificación» de su documento): dilo al usuario antes de empezar, contrasta los JSON
+   de referencia con el del instalador e informa de cualquier diferencia, fallo del plan o caída de rendimiento
+   en vez de corregirla por tu cuenta.
 3. **Qwen4-35B-A3B**: sigue [docs/qwen4-35b-a3b.md](docs/qwen4-35b-a3b.md): descarga y verifica los 3 ficheros,
    `strata install --family qwen4-35b-a3b --model GSQ-RCO-IQ3_XXS ... --prepared-beside-files`, borrador DFlash2
    con `strata drafting fetch --mode dflash2`, copia los 8 perfiles desde

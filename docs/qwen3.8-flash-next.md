@@ -7,6 +7,26 @@ llama.cpp. Solo texto. Runtime **Strata 0.2.29** (compartido con Qwen4-35B-A3B; 
 `$llm` con la raíz de [config/setup.json](../config/setup.json) (`D:\LLM` por defecto; ver [Otra unidad de
 instalación](../README.md#otra-unidad-de-instalación)).
 
+## Estado de verificación
+
+Este modelo se preparó y se usó con Strata 0.2.18 a 0.2.23; su último runtime fue 0.2.23 (Terminal y motor
+0.1.70). Aquí se sirve con 0.2.29 para compartir runtime con Qwen4, lo que cambia el motor a `strata-engine`
+0.1.73. **Sobre 0.2.29 no se ha hecho ninguna comprobación**: ni `strata install`, ni `serve --plan`, ni un
+arranque, ni una medición.
+
+- Los dos JSON de referencia son los que escribió `strata install` de 0.2.23, con las rutas del runtime cambiadas
+  a mano a `0.2.29` y `terminal\0.1.77`. `strata install` de 0.2.29 puede escribir otros argumentos o claves (en
+  Qwen4 añade `state_epoch` y `ui_thinking_written`).
+- Comprobado sin ejecutar nada: el archivo del Terminal 0.1.77 contiene `data\expert-profile.bin`, la ruta
+  `--expert-profile` de los JSON, y `tools\iq_pack.py`; el feed de 0.2.29 ofrece el motor 0.1.73 y el pack del
+  borrador con los hashes de este documento.
+- Las cifras de [Memoria y rendimiento](#memoria-y-rendimiento-64-gb-de-ram-16-gb-de-vram) son de Strata 0.2.18 a
+  0.2.20. Con otra versión, 0.2.21, este modelo no pasó de 65–70 tok/s donde 0.2.20 daba más de 100: no des por
+  hecho el rendimiento del motor 0.1.73.
+- Antes de usarlo: sigue [Validación](#validación) entera y compara la velocidad con las cifras de abajo. Si el
+  plan falla o el rendimiento cae, informa al usuario; volver a un runtime 0.2.23 propio para este modelo es una
+  decisión suya.
+
 ## Procedencia
 
 | Artefacto | Dato |
@@ -49,13 +69,24 @@ Con el runtime 0.2.29 instalado ([README.md](../README.md#instalación-del-runti
 
 ```powershell
 $llm = 'D:\LLM'
-& "$llm\runtimes\strata\0.2.29\strata.cmd" install --family qwen --model IQ3_XXS `
+$strata = "$llm\runtimes\strata\0.2.29\strata.cmd"
+$feed = 'https://github.com/Niko1221/Strata/releases/download/v0.2.29'
+
+# Main engine (strata-engine). --no-control keeps the Terminal at 0.1.77: the feed offers Control 0.1.78.
+& $strata update --yes --no-control --feed $feed
+
+& $strata install --family qwen --model IQ3_XXS `
   --gguf-dir "$llm\models\qwen3.8-flash-next-gsq-rco\IQ3_XXS" `
   --data-dir "$llm\models\qwen3.8-flash-next-gsq-rco\strata-data" `
   --context 131072 --vision no --host 0.0.0.0 --port 8080 `
-  --no-browser --drafter dflash2 --yes --no-start
+  --no-browser --drafter dflash2 --yes --no-start --feed $feed
 ```
 
+- `update --yes --no-control`: la orden con la que se instaló el motor `strata-engine` en 0.2.23. Comprueba
+  después que en `appdata\Local\Strata\terminal\` siguen solo `0.1.77` y `current`, y qué versión del motor quedó
+  en `appdata\Local\Strata\components\` (el feed fija 0.1.73).
+- `--feed`: fija el feed de v0.2.29 en la preparación, como en la de Qwen4, para que no dependa del feed que
+  Strata resuelva por defecto.
 - `--gguf-dir`: el instalador toma los ficheros de la carpeta (shard 1 como modelo nativo y shard 2 como tabla
   n-gram).
 - El instalador prepara el paquete `strata-data\packs\iq3_xxs` (índice de tensores y tokenizador; los expertos se
@@ -91,16 +122,17 @@ $llm = 'D:\LLM'
   `--vram-reserve-mib 1536` añadido **solo en `args`**: Strata trata las diferencias entre `args` y
   `args_written` como opciones propias y no las pisa al reinstalar.
 - **Ficheros de referencia**: [profiles/qwen3.8-flash-next-gsq-rco/](../profiles/qwen3.8-flash-next-gsq-rco/)
-  (2 lanzadores + 2 JSON, adaptados al runtime 0.2.29 con Terminal 0.1.77). Copia cada par a
-  `<raíz>\strata\scripts\models\qwen3.8-flash-next-gsq-rco\` con el mismo nombre (raíz y perfiles habilitados:
-  `config/setup.json`).
-- **Por confirmar en el equipo destino**: la ruta `--expert-profile` de los JSON de referencia apunta a
-  `terminal\0.1.77\data\expert-profile.bin`. Contrástala con el JSON que escriba el instalador y usa esa ruta si
-  difiere.
+  (2 lanzadores + 2 JSON). Copia cada par a `<raíz>\strata\scripts\models\qwen3.8-flash-next-gsq-rco\` con el
+  mismo nombre (raíz y perfiles habilitados: `config/setup.json`).
+- **Por confirmar en el equipo destino**: los JSON de referencia vienen de 0.2.23 con las rutas cambiadas (ver
+  [Estado de verificación](#estado-de-verificación)). Compara cada uno con el `strata-iq3_xxs.json` que escriba
+  `strata install` de 0.2.29: si difiere en algo más que `model_name`, `log`, `--max-context` y la reserva de
+  VRAM, parte del JSON del instalador y aplícale la derivación de arriba.
 - **Argumentos efectivos del motor**: `--pack packs\iq3_xxs`, `--native` shard 1, `--ple-gguf` shard 2,
   `--expert-cache auto`, `--prefill auto`, `--kv int8`, `--kv-resident 32768`, `--spec 4 --spec-min-p 0.5` y la
   reserva de VRAM. El servidor añade el borrador (`--draft dflash2` con la ventana `--spec` y `--draft-conf` que
-  resuelva, y el vocabulario `latin`); el plan de `serve --plan` los muestra.
+  resuelva, y el vocabulario `latin`); el plan de `serve --plan` los muestra. Con 0.2.23 resolvía
+  `--spec 8 --draft-conf 0.7` a 131K y `--spec 6 --draft-conf 0.8` a 262K; con 0.2.29 no se ha comprobado.
 - Muestreo y razonamiento: los predeterminados del servidor; en los clientes, `reasoning_effort` `none`, `low`,
   `medium` o `high`, sin presupuesto.
 
@@ -124,7 +156,8 @@ $llm = 'D:\LLM'
 
 ## Memoria y rendimiento (64 GB de RAM, 16 GB de VRAM)
 
-Cifras de logs de sesiones reales; no son un benchmark controlado.
+Cifras de logs de sesiones reales con Strata 0.2.18 a 0.2.20 (motores 0.1.64 a 0.1.66); no son un benchmark
+controlado ni son del motor 0.1.73 de este runtime.
 
 - A 131K: unos 43 GB de expertos en RAM fija, ~1,55 GiB de KV y ~1,28 GiB de caché de conversaciones; quedaban
   ~7 GiB de RAM disponibles. Strata recomienda 128K como máximo con 64 GB de RAM.
@@ -140,6 +173,7 @@ Cifras de logs de sesiones reales; no son un benchmark controlado.
 
 ## Limitaciones conocidas
 
+- Sin verificar sobre Strata 0.2.29: ver [Estado de verificación](#estado-de-verificación).
 - Las rutas de los JSON son absolutas; los ficheros de referencia usan `D:\LLM`. Si instalas en otra unidad,
   reescribe el prefijo según [Otra unidad de instalación](../README.md#otra-unidad-de-instalación) y vuelve a
   validar con `serve --plan`.
