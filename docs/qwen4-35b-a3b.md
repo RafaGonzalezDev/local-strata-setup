@@ -132,7 +132,7 @@ $llm = 'D:\LLM'
   170,3 MiB del MTP.
 - **Elección**: el usuario comparó ambos borradores en el perfil de texto a 1M (misma petición desde su cliente):
   razonamiento igualado (266 frente a 269 tok/s) y escritura de código un 11 % más rápida con DFlash2 (336 frente
-  a 371 tok/s), una petición de cada tipo. Se mantuvo DFlash2 en los ocho perfiles.
+  a 371 tok/s), una petición de cada tipo. Se mantuvo DFlash2 en el perfil.
 - **Volver al MTP** (conservado en disco, sin perfil): cambia `"drafting"` a `"off"` y añade tres claves:
 
 ```json
@@ -148,16 +148,9 @@ $llm = 'D:\LLM'
 
 | Lanzador | Alias (`aliases`) | Contexto | Imágenes |
 | --- | --- | --- | --- |
-| `text-131k.cmd` | `qwen4-35b-a3b-gsq-rco-strata-131k` | 131.072 | no |
-| `text-262k.cmd` | `qwen4-35b-a3b-gsq-rco-strata-262k` | 262.144 | no |
-| `text-512k.cmd` | `qwen4-35b-a3b-gsq-rco-strata-512k` | 524.288 | no |
-| `text-1m.cmd` | `qwen4-35b-a3b-gsq-rco-strata-1m` | 1.048.576 (nativo) | no |
-| `vision-131k.cmd` | `qwen4-35b-a3b-gsq-rco-strata-vision-131k` | 131.072 | sí, en la CPU |
-| `vision-262k.cmd` | `qwen4-35b-a3b-gsq-rco-strata-vision-262k` | 262.144 | sí, en la CPU |
-| `vision-512k.cmd` | `qwen4-35b-a3b-gsq-rco-strata-vision-512k` | 524.288 | sí, en la CPU |
 | `vision-1m.cmd` | `qwen4-35b-a3b-gsq-rco-strata-vision-1m` | 1.048.576 (nativo) | sí, en la CPU |
 
-Los ocho usan el runtime 0.2.29 con el borrador DFlash2.
+El perfil usa el runtime 0.2.29 con el borrador DFlash2 y una reserva de VRAM de 1536 MiB.
 
 - **`model_name`**: `qwen4-35b-a3b-gsq-rco-iq3_xxs`, la clave de la build de Strata, de la que el servidor deduce
   las reglas de la build y la visión. El nombre propio del perfil va en `aliases`, que `/v1/models` lista y bajo el
@@ -167,9 +160,11 @@ Los ocho usan el runtime 0.2.29 con el borrador DFlash2.
   - `--kv-resident 32768`: lo que Strata da para esta tarjeta y RAM en todos los contextos; el resto de la caché
     de contexto vive en RAM fija (10,3 GiB a 1M).
   - `--ple-io direct`: la tabla n-gram se lee del SSD; sin él, Strata la carga en RAM si cabe (20,3 GiB).
-  - `--vram-reserve-mib 1024` en lugar de los 512 de Strata: con 100 MiB libres, Windows pasó memoria de la GPU a
-    la RAM y un prompt de 19K tokens se leyó a 749 tok/s en vez de ~4.500. El Control sube una reserva de 512 a
-    1280 en esta tarjeta y deja cualquier otro número igual.
+  - `--vram-reserve-mib 1536` (cambio del 2026-12-11, tras un A/B de 1024 / 1216 / 1536 / 2048): 1536 sobre 1216 es
+    ruido (~0,8 %), y mantiene ~1,85 GiB de VRAM libres al cargar para que las apps abiertas después del arranque
+    (WhatsApp Web, Discord, Chrome, Steam) no bajen del suelo ~1024 MiB por debajo del cual Windows pasa memoria de
+    la GPU a la RAM y el decode puede caer a unos pocos tokens por segundo. 1216 es el valor que sugiere Strata para
+    esta tarjeta, pero dejaría solo ~1,5 GiB, que las apps pueden comer por debajo de ese suelo.
 - **Visión**: `strata-vision.exe` lee `mmproj-BF16.gguf` en la CPU (8 hilos, hasta 300 tokens por imagen), con el
   modelo `trunk40` y `"gpu": false`.
 - **Añadidos por el Control al arrancar**: `--conversation-cache-min-free-mib 8192` y `--conversation-cache-mib
@@ -177,15 +172,15 @@ Los ocho usan el runtime 0.2.29 con el borrador DFlash2.
 - **Razonamiento**: valor por defecto `effort: high`; el `reasoning_effort` de cada petición admite `off`, `low`,
   `high` o `xhigh` (el servidor lee `medium` como `high` y `none` como `off`). Sin presupuesto de thinking: Strata
   aplica el `thinking_budget_tokens` de la petición, y la tarjeta pide hasta 262.144 tokens de razonamiento. Sin
-  presupuesto, Strata corta el pensamiento antes de dejar la respuesta un cuarto de `max_tokens`; los límites de
-  salida de los clientes son el tope real: 32.768 (131K), 65.536 (262K), 131.072 (512K) y 262.144 (1M) — una
-  propuesta (aproximadamente un cuarto del contexto), no valores de la tarjeta.
+  presupuesto, Strata corta el pensamiento antes de dejar la respuesta un cuarto de `max_tokens`; el límite de
+  salida de los clientes es el tope real: 262.144 (1M) — una propuesta (aproximadamente un cuarto del contexto), no
+  un valor de la tarjeta.
 - **Generador**: [make-qwen4-profiles.py](../profiles/qwen4-35b-a3b-gsq-rco-strata/make-qwen4-profiles.py) escribe
-  los ocho lanzadores (`<modalidad>-<contexto>.cmd`) y sus JSON en
+  el lanzador (`vision-1m.cmd`) y su JSON en
   `<raíz>\strata\scripts\models\qwen4-35b-a3b-gsq-rco-strata\`.
   - **No lee el JSON del instalador**: lleva escritos los valores que `strata install` dejó en
     `strata-qwen4-35b-a3b-gsq-rco-iq3_xxs.json` para esta tarjeta, con el contexto, la visión, `log` y `aliases` de
-    cada perfil, más `--ple-io direct`, `--vram-reserve-mib 1024`, `"parallel": 1` y `"drafting": "dflash2"`. Si el
+    cada perfil, más `--ple-io direct`, `--vram-reserve-mib 1536`, `"parallel": 1` y `"drafting": "dflash2"`. Si el
     JSON del instalador del equipo destino difiere en otros argumentos, corrige el script antes de usarlo.
   - La raíz y las versiones también están escritas en él: `ROOT = Path(r"D:\LLM")` y la tabla `RUNTIMES`
     (Terminal y motor 0.1.77). Con otra raíz, cambia `ROOT`. La tabla admite una segunda entrada (con sufijo en
@@ -193,8 +188,8 @@ Los ocho usan el runtime 0.2.29 con el borrador DFlash2.
   - Solo usa la biblioteca estándar; se ejecuta en Windows con cualquier Python 3, por ejemplo el del Terminal:
     `& "$llm\runtimes\strata\0.2.29\appdata\Local\Strata\terminal\0.1.77\python\python.exe" make-qwen4-profiles.py`.
 - **Ficheros de referencia**: [profiles/qwen4-35b-a3b-gsq-rco-strata/](../profiles/qwen4-35b-a3b-gsq-rco-strata/)
-  (8 lanzadores + 8 JSON + el generador). Copia los 16 ficheros de perfil a
-  `<raíz>\strata\scripts\models\qwen4-35b-a3b-gsq-rco-strata\` con el mismo nombre (raíz y perfiles habilitados:
+  (1 lanzador + 1 JSON + el generador). Copia los 2 ficheros de perfil a
+  `<raíz>\strata\scripts\models\qwen4-35b-a3b-gsq-rco-strata\` con el mismo nombre (raíz y perfil habilitado:
   `config/setup.json`), o regenera con el script.
 
 ## Validación
@@ -204,16 +199,16 @@ Los ocho usan el runtime 0.2.29 con el borrador DFlash2.
    cambian. En `appdata\Local\Strata\terminal\` siguen solo `0.1.77` y `current`.
 3. `strata drafting fetch` comprueba el borrador contra sus pins; el SHA-256 del pack es el del Control
    (`5998c272...`).
-4. Plan sin cargar el modelo, en los ocho perfiles:
+4. Plan sin cargar el modelo, en el perfil vision-1m:
 
 ```powershell
 $llm = 'D:\LLM'
-& "$llm\runtimes\strata\0.2.29\strata.cmd" serve --profile "$llm\strata\scripts\models\qwen4-35b-a3b-gsq-rco-strata\text-131k.json" --host 0.0.0.0 --port 8080 --plan
+& "$llm\runtimes\strata\0.2.29\strata.cmd" serve --profile "$llm\strata\scripts\models\qwen4-35b-a3b-gsq-rco-strata\vision-1m.json" --host 0.0.0.0 --port 8080 --plan
 ```
 
-   Espera en cada plan: `--draft dflash2` con su pack, `--spec 6 --draft-conf 0.35 --draft-tap block-input`,
-   `--ple-io direct`, `--vram-reserve-mib 1024`, el contexto del perfil y ningún `--mtp`; `--vision` solo en los
-   de visión.
+   Espera en el plan: `--draft dflash2` con su pack, `--spec 6 --draft-conf 0.35 --draft-tap block-input`,
+   `--ple-io direct`, `--vram-reserve-mib 1536`, el contexto del perfil y ningún `--mtp`; `--vision` presente (es
+   el único perfil, de visión).
 5. Arranque (solo con permiso del usuario): un lanzador; parada con `Ctrl+C`. Con el servidor arriba:
    `http://localhost:8080/health` y `http://localhost:8080/v1/models` (lista `model_name` y los alias). El log va
    a `D:\LLM\logs\strata\qwen4-35b-a3b-gsq-rco-strata-<perfil>.log`.
@@ -229,9 +224,10 @@ $llm = 'D:\LLM'
   escalado.
 - DFlash2 fue evaluado por su autor solo con un contexto de 40.960 tokens; sus cifras publicadas no cubren este
   archivo (`IQ3_XXS`), 1M de contexto ni visión.
-- De los ocho perfiles, solo el de texto a 1M se ha ejecutado con DFlash2 (en la comparación anterior); el resto,
-  y DFlash2 con imágenes, no se han arrancado. Imágenes y tool calling no comprobados por el agente; la calidad
-  frente a los builds en Q4 no se ha medido.
+- El perfil vision-1M con reserva 1536 no se ha planificado ni arrancado (cambio del 2026-12-11, comprobado solo
+  como JSON); los arranques anteriores (texto 1M con DFlash2, en la comparación de borradores) correspondían a
+  perfiles retirados. Imágenes y tool calling no comprobados por el agente; la calidad frente a los builds en Q4
+  no se ha medido.
 - Memoria registrada con el borrador MTP y el motor 0.1.76 (log de una sesión de una hora, visión a 1M): 6.924 de
   los 10.240 expertos en la tarjeta (7,62 GiB) y los otros 3.316 en 11,3 GiB de RAM; 1.112 MiB de VRAM libres con
   todo cargado. Con DFlash2 y el motor 0.1.77 (texto a 1M): 7.121 expertos en la tarjeta y 1.432 MiB libres.

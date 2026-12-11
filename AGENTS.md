@@ -72,15 +72,15 @@ usan `$llm` con la raíz de `config/setup.json`, y se copian solo los perfiles h
    en vez de corregirla por tu cuenta.
 3. **Qwen4-35B-A3B**: sigue [docs/qwen4-35b-a3b.md](docs/qwen4-35b-a3b.md): descarga y verifica los 3 ficheros,
    `strata install --family qwen4-35b-a3b --model GSQ-RCO-IQ3_XXS ... --prepared-beside-files`, borrador DFlash2
-   con `strata drafting fetch --mode dflash2`, copia los 8 perfiles desde
+   con `strata drafting fetch --mode dflash2`, copia el perfil vision-1m desde
    [profiles/](profiles/qwen4-35b-a3b-gsq-rco-strata/) o regenera con `make-qwen4-profiles.py` (no lee el JSON
    del instalador: lleva la raíz en `ROOT` y las versiones en `RUNTIMES`; cámbialas ahí si difieren).
 4. **Validación** (en este orden):
    - Integridad: tamaño y SHA-256 de cada artefacto descargado contra la tabla del README.
    - `strata install` y `strata drafting fetch` con salida 0; los ficheros preparados existen.
    - Plan sin cargar pesos: `strata serve --profile <json> --host 0.0.0.0 --port 8080 --plan` en cada perfil.
-     Espera los flags documentados (contexto, borrador DFlash2, `--ple-io direct` y `--vram-reserve-mib 1024` en
-     Qwen4, `--vram-reserve-mib 1536` en Flash Next, `--vision` solo en los de visión, sin `--mtp`).
+     Espera los flags documentados (contexto, borrador DFlash2, `--ple-io direct` y `--vram-reserve-mib 1536` en
+     Qwen4 y Flash Next, `--vision` solo en los de visión, sin `--mtp`).
    - Arranque **solo con permiso del usuario**, un perfil a la vez: el terminal queda vinculado; parada con
      `Ctrl+C`. Con el servidor arriba: `/health` y `/v1/models` (el alias del perfil aparece listado).
    - Revisa el log en `D:\LLM\logs\strata\`: carga, memoria (RAM fija de expertos y KV, VRAM libre), velocidad y
@@ -97,7 +97,8 @@ usan `$llm` con la raíz de `config/setup.json`, y se copian solo los perfiles h
   otra, reescribe el prefijo a mano según «Otra unidad de instalación» del README (los lanzadores `.cmd` no
   necesitan cambios: calculan la raíz desde su propia ruta) y vuelve a validar cada perfil con `--plan`.
 - Flash Next: `--vram-reserve-mib 1536` va **solo en `args`**, no en `args_written` (Strata trata las diferencias
-  entre ambos como opciones propias y no las pisa al reinstalar). Qwen4: `--vram-reserve-mib 1024`.
+  entre ambos como opciones propias y no las pisa al reinstalar). Qwen4: `--vram-reserve-mib 1536` en `args` y
+  `args_written`.
 - No borres `mtp-rt-blk40` (borrador MTP de Qwen4, conservado sin perfil) ni lo añadas a un perfil sin que el
   usuario lo pida; el documento del modelo explica cómo volver a usarlo.
 - Por encima de 262.144 tokens de contexto el motor de Qwen4 escribe un aviso falso sobre el contexto entrenado:

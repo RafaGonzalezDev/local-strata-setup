@@ -1,7 +1,8 @@
 """Write the Strata Qwen4 profiles (launcher .cmd + run config .json) of the GSQ-RCO IQ3_XXS build.
 
 Based on the run config `strata install` wrote (appdata/Local/Strata/install/strata-qwen4-35b-a3b-gsq-rco-iq3_xxs.json).
-Only the GSQ-RCO IQ3_XXS build is part of this setup.
+Only the GSQ-RCO IQ3_XXS build is part of this setup. Since 2026-12-11 only the vision-1M profile remains, at a
+1536 MiB VRAM reserve (the text and smaller vision profiles were retired).
 """
 import json
 from pathlib import Path
@@ -20,7 +21,7 @@ PACK = MODEL / "strata-data" / "packs" / "qwen4-35b-a3b-gsq-rco-iq3_xxs"
 # The n-gram (PLE) table at Q8_0, the one Strata's Control pairs with the GSQ-RCO builds.
 PLE = MODEL / "Qwen4-35B-A3B-ngram-Q8_0.gguf"
 MMPROJ = MODEL / "mmproj-BF16.gguf"
-CONTEXTS = {"131k": 131072, "262k": 262144, "512k": 524288, "1m": 1048576}
+CONTEXTS = {"1m": 1048576}
 
 LAUNCHER = r"""@echo off
 setlocal
@@ -60,10 +61,11 @@ def engine_args(ctx, vision):
     # residency policy loads it into RAM when it fits (20.3 GiB for this Q8_0 table).
     args = ["--pack", str(PACK), "--native", str(TRUNK), "--native-dense-gguf", str(TRUNK), "--ple-gguf", str(PLE), "--ple-io", "direct",
             "--expert-profile", str(MODEL / "expert-profile-40x256.bin"), "--expert-cache", "auto", "--prefill", "4096",
-            # 1024 instead of Strata's 512 (user's choice, 2026-12-04): with 100 MiB left free, Windows moved GPU memory to
-            # RAM and a 19K-token prompt was read at 749 tok/s instead of about 4,500. The Control raises 512 to 1280 on
-            # this card and leaves any other number alone.
-            "--vram-reserve-mib", "1024", "--kv", "int8"]
+            # 1536 (user's choice, 2026-12-11): the A/B (1024 / 1216 / 1536 / 2048) showed 1536 over 1216 is noise
+            # (~0.8 %), and 1536 keeps ~1.85 GiB of VRAM free at load so apps opened after launch stay above the
+            # ~1024 MiB floor below which Windows moves GPU memory to RAM. 1216 is the value Strata suggests, but it
+            # leaves only ~1.5 GiB, which the apps can eat below that floor.
+            "--vram-reserve-mib", "1536", "--kv", "int8"]
     if vision:
         args.append("--vision")
     # --kv-resident 32768: qwen4_family.kv_resident_args(15.9 GB VRAM, 62 GB RAM, ctx, kv=int8) gives 32768 at 131K, 262K, 512K and 1M.
@@ -99,13 +101,13 @@ out = ROOT / "strata" / "scripts" / "models" / MODEL_ID
 out.mkdir(parents=True, exist_ok=True)
 for version, rt in RUNTIMES.items():
     for label, ctx in CONTEXTS.items():
-        for vision in (False, True):
-            kind = "vision" if vision else "text"
-            name, cfg = run_config(label, ctx, vision, version, rt)
-            stem = f"{kind}-{label}{rt['suffix']}"
-            config = f"{stem}.json"
-            (out / config).write_text(json.dumps(cfg, indent=2) + "\n", encoding="utf-8")
-            mode = ("Text and pictures (mmproj-BF16.gguf, read on the CPU by strata-vision)" if vision else "Text only") + f", {ctx} tokens of context."
-            text = LAUNCHER.format(about=ABOUT, mode_line=mode, config=config, runtime=version, terminal=rt["terminal"])
-            (out / f"{stem}.cmd").write_bytes(text.replace("\n", "\r\n").encode("ascii"))
-            print(out / f"{stem}.cmd", name)
+        # Single vision-1M profile (user's choice, 2026-12-11): the text profiles and the smaller vision contexts
+        # were retired; the two launchers of the trim collapsed into this one at the 1536 MiB reserve.
+        name, cfg = run_config(label, ctx, True, version, rt)
+        stem = f"vision-{label}{rt['suffix']}"
+        config = f"{stem}.json"
+        (out / config).write_text(json.dumps(cfg, indent=2) + "\n", encoding="utf-8")
+        mode = "Text and pictures (mmproj-BF16.gguf, read on the CPU by strata-vision)" + f", {ctx} tokens of context."
+        text = LAUNCHER.format(about=ABOUT, mode_line=mode, config=config, runtime=version, terminal=rt["terminal"])
+        (out / f"{stem}.cmd").write_bytes(text.replace("\n", "\r\n").encode("ascii"))
+        print(out / f"{stem}.cmd", name)

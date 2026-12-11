@@ -5,16 +5,7 @@
   "strataVersion": "0.2.29",
   "models": {
     "qwen3.8-flash-next-gsq-rco": ["text-131k", "text-262k"],
-    "qwen4-35b-a3b-gsq-rco-strata": [
-      "text-131k",
-      "text-262k",
-      "text-512k",
-      "text-1m",
-      "vision-131k",
-      "vision-262k",
-      "vision-512k",
-      "vision-1m"
-    ]
+    "qwen4-35b-a3b-gsq-rco-strata": ["vision-1m"]
   },
   "keepMtpDrafter": true
 }
